@@ -1,6 +1,40 @@
-<!doctype html><html><head><meta charset=utf-8><title>Deploy SLA Adjudicator to Studionet</title></head><body style="font-family:system-ui;max-width:760px;margin:40px auto;padding:0 16px"><h1>SLA Breach Adjudicator</h1><p>Deploy the Intelligent Contract from this repository to GenLayer Studionet (testnet, no real funds), then open and adjudicate a demo case.</p><button id=go style="font-size:18px;padding:12px 20px">Deploy to Studionet</button><pre id=out style="white-space:pre-wrap;background:#111;color:#0f0;padding:16px;min-height:200px">Ready.</pre><script type=module>
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Deploy SLA Adjudicator to Studionet</title></head>
+<body style="font-family:system-ui;max-width:760px;margin:40px auto;padding:0 16px">
+<h1>SLA Breach Adjudicator</h1>
+<p>Deploy the Intelligent Contract from this repository to GenLayer Studionet (simulated testnet, no real funds), then read back its provider profile as a smoke test.</p>
+<button id="go" style="font-size:18px;padding:10px 18px">Deploy to Studionet</button>
+<pre id="out" style="background:#111;color:#0f0;padding:16px;white-space:pre-wrap;min-height:160px">Ready.</pre>
+<script type="module">
 import { createClient, createAccount } from 'https://esm.sh/genlayer-js@latest';
 import { studionet } from 'https://esm.sh/genlayer-js@latest/chains';
-const out=document.getElementById('out'); const log=(...a)=>{out.textContent+='\n'+a.map(x=>typeof x==='string'?x:JSON.stringify(x,(k,v)=>typeof v==='bigint'?v.toString():v,2)).join(' ')};
-document.getElementById('go').onclick=async()=>{try{out.textContent='Fetching contract code...';const code=await (await fetch('https://raw.githubusercontent.com/lindacarnahan939/genlayer-sla-adjudicator/main/contracts/sla_adjudicator.py')).text();log('Code bytes',code.length);const account=createAccount();log('Account',account.address);const client=createClient({chain:studionet,account});await client.initializeConsensusSmartContract();const terms='The provider guarantees 99.9% monthly uptime for the API. Scheduled maintenance announced at least 48 hours in advance is excluded. Uptime below 99.9% but at least 99.0% earns a 10% service credit; below 99.0% but at least 95.0% earns 25%; below 95.0% earns 50%. Credits require public incident evidence.';log('Deploying...');const hash=await client.deployContract({code,args:['Example Cloud',terms]});log('Deploy tx',hash);const receipt=await client.waitForTransactionReceipt({hash,status:'ACCEPTED',retries:60,interval:5000});log('Receipt',receipt);const addr=receipt?.data?.contract_address||receipt?.txDataDecoded?.contractAddress||receipt?.contractAddress;log('CONTRACT_ADDRESS',addr);if(addr){log('Explorer','https://explorer-studio.genlayer.com/contracts/'+addr);const provider=await client.readContract({address:addr,functionName:'get_provider',args:[]});log('get_provider',provider);}}catch(e){log('ERROR',e?.message||String(e));console.error(e)}};
+const out = document.getElementById('out');
+const log = (...a) => { out.textContent += '\n' + a.map(x => typeof x === 'string' ? x : JSON.stringify(x, (k, v) => typeof v === 'bigint' ? v.toString() : v, 2)).join(' '); };
+document.getElementById('go').onclick = async () => {
+  try {
+    out.textContent = 'Fetching contract code...';
+    const code = await (await fetch('contracts/sla_adjudicator.py')).text();
+    log('Code bytes', code.length);
+    const account = createAccount();
+    const client = createClient({ chain: studionet, account });
+    log('Account', account.address);
+    log('Funding simulated Studionet account...');
+    await client.request({ method: 'sim_fundAccount', params: [account.address, 10_000_000_000_000_000_000n] });
+    log('Estimating deployment fees...');
+    const estimate = await client.estimateTransactionFees();
+    log('Fee value', estimate.feeValue);
+    log('Deploying...');
+    const txHash = await client.deployContract({ code, args: ['Acme Cloud', '99.9% monthly uptime; service credits for verified downtime beyond the error budget.'], fees: { distribution: estimate.distribution, feeValue: estimate.feeValue } });
+    log('Deploy tx', txHash);
+    const receipt = await client.waitForTransactionReceipt({ hash: txHash, status: 'FINALIZED', interval: 3000, retries: 40 });
+    log('Receipt status', receipt.statusName || receipt.status);
+    const addr = receipt.data?.contract_address || receipt.txDataDecoded?.contractAddress;
+    log('Contract address', addr || 'see receipt');
+    if (addr) {
+      const provider = await client.readContract({ address: addr, functionName: 'get_provider', args: [] });
+      log('get_provider() =', provider);
+      log('DONE');
+    }
+  } catch (e) { log('ERROR', e && (e.message || String(e))); }
+};
 </script></body></html>
