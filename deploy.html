@@ -19,7 +19,7 @@ document.getElementById('go').onclick = async () => {
     const client = createClient({ chain: studionet, account });
     log('Account', account.address);
     log('Funding simulated Studionet account...');
-    await client.request({ method: 'sim_fundAccount', params: [account.address, 10_000_000_000_000_000_000n] });
+    await client.request({ method: 'sim_fundAccount', params: [account.address, '0x8ac7230489e80000'] });
     log('Estimating deployment fees...');
     const estimate = await client.estimateTransactionFees();
     log('Fee value', estimate.feeValue);
