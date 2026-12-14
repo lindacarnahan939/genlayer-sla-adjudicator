@@ -43,3 +43,5 @@ Then open a case against a public status/post-mortem URL and call `adjudicate`.
 ## Status
 
 Deployed and exercised on GenLayer Studionet via GenLayer Studio (address and transaction details are recorded in the Portal submission). This is a testnet demonstration, not legal advice and not a production SLA enforcement system.
+
+Verified Studionet deployment (2026-12-15): contract `0x99092637d9BCe8d7722095BB6702F1877B3cff92`, deploy transaction `0x9ce5d2b1e4893ef29c9f264ac4a0596b0c0ea231c4c419a1ffd322174c5c2ba6`, deployed for provider `Acme Cloud` via https://lindacarnahan939.github.io/genlayer-sla-adjudicator/deploy.html and smoke-tested with `get_provider()` returning `Acme Cloud`. Studionet uses simulated funds only.
